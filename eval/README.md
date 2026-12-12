@@ -90,3 +90,23 @@ PSNR). It also exports the Lottie from the same project, renders it with
 lottie-web at the same moments and compares it with the rebuilt video, which
 checks that keyframes and easing survived the conversion.
 
+
+## Product checks
+
+Run against the app on :3100 (`npm run build && npx next start -p 3100`).
+
+```bash
+node e2e.mjs        # every page; image and video breakdowns; tabs, preview modes,
+                    # editing with undo/redo; every export (file type checked);
+                    # downloads; search; theme; AI switch; backup, delete, restore
+EDGE=/path/to/edge-files node robust.mjs
+                    # odd/broken/oversized images and videos, AI models or runtime
+                    # unreachable, model caching, leaving mid-analysis, server routes
+node quality.mjs    # axe-core (WCAG 2.1 A/AA) on every page in both themes,
+                    # keyboard focus, phone layout (390 px), page weight and timing
+```
+
+The edge files are generated (tiny, blank, transparent, CMYK, WebP, GIF, SVG,
+a 9000×12000 photo, a 10:1 panorama, corrupt and empty files, text renamed to
+.jpg, a corrupt MP4, audio only, 75 s and 0.5 s videos, a 210 MB file). Results
+go to `results/e2e.json`, `results/robust.json` and `results/quality.json`.
