@@ -160,6 +160,6 @@ export function findGraphics(img: CanvasImageSource & { width: number; height: n
     })
     // A graphic is a reasonably solid, not-too-elongated shape of some size.
     .filter((g) => g.rel > 0.0012 && g.rel < 0.08 && g.fill > 0.3 && g.aspect > 0.25 && g.aspect < 4)
-    .map(({ rel: _r, aspect: _a, ...g }) => g);
+    .map((g) => ({ box: g.box, area: g.area, fill: g.fill, meanColor: g.meanColor }));
   return { w, h, scale: 1 / s, mask, boxes };
 }

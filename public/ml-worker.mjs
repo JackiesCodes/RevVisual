@@ -2,7 +2,7 @@
 // off the main thread. Model files are cached in Cache Storage after the
 // first download.
 //
-// Messages in:  { id, type: "load", model, url }
+// Messages in:  { id, type: "load", model, url, debug? }
 //               { id, type: "run", model, feeds: { name: { data, dims } }, outputs?: string[] }
 // Messages out: { id, type: "progress", loaded, total }
 //               { id, type: "ready", backend }
@@ -11,7 +11,9 @@
 const CACHE = "revvisual-models-v1";
 let ort;
 const sessions = new Map();
-let backend = null;
+let backend = null; // the first model's backend; decides whether later models try WebGPU
+const backends = new Map(); // backend each model actually runs on
+let debug = false;
 
 async function runtime() {
   if (ort) return ort;
@@ -75,20 +77,24 @@ async function load(id, model, url) {
   if (sessions.has(model)) return sessions.get(model);
   const o = await runtime();
   const bytes = await fetchModel(id, url);
-  const tryCreate = (ep) => o.InferenceSession.create(bytes, { executionProviders: [ep], graphOptimizationLevel: "all" });
+  // Errors only, unless debugging: load-time notes (folded weights) aren't
+  // problems, but warnings such as nodes falling back from WebGPU to the CPU
+  // matter when investigating speed.
+  const tryCreate = (ep) =>
+    o.InferenceSession.create(bytes, { executionProviders: [ep], graphOptimizationLevel: "all", logSeverityLevel: debug ? 2 : 3 });
   let session = null;
+  let used = "wasm";
   if (backend !== "wasm" && (await hasWebGPU())) {
     try {
       session = await tryCreate("webgpu");
-      backend = "webgpu";
+      used = "webgpu";
     } catch {
       session = null;
     }
   }
-  if (!session) {
-    session = await tryCreate("wasm");
-    backend = backend ?? "wasm";
-  }
+  if (!session) session = await tryCreate("wasm");
+  backend = backend ?? used;
+  backends.set(model, used);
   sessions.set(model, session);
   return session;
 }
@@ -97,8 +103,9 @@ self.onmessage = async ({ data: msg }) => {
   const { id } = msg;
   try {
     if (msg.type === "load") {
+      debug = !!msg.debug;
       await load(id, msg.model, msg.url);
-      self.postMessage({ id, type: "ready", backend });
+      self.postMessage({ id, type: "ready", backend: backends.get(msg.model) });
     } else if (msg.type === "run") {
       const session = sessions.get(msg.model);
       if (!session) throw new Error(`Model ${msg.model} isn't loaded.`);

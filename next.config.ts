@@ -1,5 +1,25 @@
 import type { NextConfig } from "next";
 
+// Everything the app loads is its own: scripts, workers, WebAssembly, models
+// and fonts are self-hosted, and images and videos are blob: or data: URLs.
+// Inline scripts are allowed for the theme bootstrap and Next.js's own
+// payloads. Development needs eval for fast refresh, so the policy is
+// production-only.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' data: blob:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -17,7 +37,13 @@ const nextConfig: NextConfig = {
           // browsers without it simply run the models on one thread.
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
+          ...(process.env.NODE_ENV === "production" ? [{ key: "Content-Security-Policy", value: CSP }] : []),
         ],
+      },
+      {
+        // Self-hosted fonts change only with a new deploy.
+        source: "/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
       },
       {
         // Model files are versioned by name; a new model gets a new file name.

@@ -67,7 +67,13 @@ export function mlSupported() {
 export function loadModel(name: ModelName, onProgress?: (p: number) => void): Promise<string> {
   let p = ready.get(name);
   if (!p) {
-    p = call<string>({ type: "load", model: name, url: MODELS[name].url }, [], onProgress);
+    let debug = false;
+    try {
+      debug = !!localStorage.getItem("rv-debug");
+    } catch {
+      /* storage blocked */
+    }
+    p = call<string>({ type: "load", model: name, url: MODELS[name].url, debug }, [], onProgress);
     p.catch(() => ready.delete(name));
     ready.set(name, p);
   }

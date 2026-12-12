@@ -45,8 +45,8 @@ const DETECTIONS: { label: string; kind: Kind; x: number; y: number; w: number; 
 const PAD = 5; // breathing room so outlines don't sit on the lettering
 const LABELLED = new Set(["Headline · 124px", "Player · cut-out", "Sponsor"]);
 const KIND_STYLE: Record<Kind, { box: string; tag: string; name: string }> = {
-  text: { box: "border-pink-400 bg-pink-400/5", tag: "bg-pink-500 text-white", name: "Text" },
-  image: { box: "border-emerald-400 bg-emerald-400/5", tag: "bg-emerald-600 text-white", name: "Images" },
+  text: { box: "border-pink-400 bg-pink-400/5", tag: "bg-pink-700 text-onbrand", name: "Text" },
+  image: { box: "border-emerald-400 bg-emerald-400/5", tag: "bg-emerald-700 text-onbrand", name: "Images" },
   logo: { box: "border-amber-400 bg-amber-400/10", tag: "bg-amber-500 text-black", name: "Logos" },
 };
 const PALETTE = ["#16336F", "#0B1A3B", "#C32C38", "#FBFCFA", "#C28C43", "#FDD50C"];

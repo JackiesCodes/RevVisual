@@ -25,7 +25,7 @@ import { cutout, proposeObjects, SPORT_HINT } from "./objects";
 import { runPaddleOcr } from "./paddle";
 import { aiPlate } from "./plate";
 import { classifySubjects } from "./subjects";
-import { boxIoU, loadImage, makeCanvas, nextFrame, rasterize, release, sampleColors, scaleBox } from "./raster";
+import { boxCoverage, boxIoU, loadImage, makeCanvas, nextFrame, rasterize, release, sampleColors, scaleBox } from "./raster";
 import { buildScene } from "./reconstruct";
 import { segment, withMatte } from "./segment";
 import { buildTextElements, classifyTextRole, readRegions, runOcr, type OcrLine } from "./text";
@@ -247,6 +247,27 @@ export async function runPipeline(src: string, opt: PipelineOptions): Promise<Pi
       /* region OCR is best-effort */
     }
   }
+  // Lettering inside a logo or icon is part of that mark, not a text layer:
+  // it stays in the logo's image and names it ("Logo · AX"). Only short,
+  // letters-only words that fill a fair share of a compact mark qualify;
+  // prices, headline words and button labels (wide bars) stay editable.
+  const absorbed = new Map<DetectedObject, string[]>();
+  texts = texts.filter((t) => {
+    const word = t.text.trim();
+    if (!/^[\p{L}&.'-]{1,6}$/u.test(word)) return true;
+    const mark = objects.find(
+      (o) =>
+        (o.kind === "logo" || o.kind === "icon") &&
+        o.label !== "Call-to-action button" &&
+        boxCoverage(t.box, o.box) > 0.9 &&
+        o.box.height / o.box.width > 0.5 &&
+        (t.box.width * t.box.height) / (o.box.width * o.box.height) > 0.06,
+    );
+    if (!mark) return true;
+    absorbed.set(mark, [...(absorbed.get(mark) ?? []), word]);
+    return false;
+  });
+  for (const [mark, words] of absorbed) if (!mark.label.includes(" · ")) mark.label = `${mark.label} · ${words.join(" ")}`;
   // Typography: match each line against the font library by rendering.
   await matchFonts(img, texts);
   opt.onStep("objects", "done", `${objects.length} objects`);

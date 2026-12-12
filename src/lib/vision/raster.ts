@@ -16,7 +16,7 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
     img.decoding = "async";
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Could not decode image"));
+    img.onerror = () => reject(new Error("This file couldn't be opened as an image. It may be damaged or in an unsupported format; try a PNG, JPG or WebP."));
     img.src = src;
   });
 }

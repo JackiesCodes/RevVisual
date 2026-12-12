@@ -30,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* Self-hosted fonts (scripts/copy-font-assets.mjs): the UI fonts and the poster font library. */}
+        {/* eslint-disable-next-line @next/next/no-css-tags -- generated at build time into public/, not part of the bundle */}
         <link rel="stylesheet" href="/fonts/fonts.css" />
         <style>{`:root{--font-sans:"Inter";--font-display:"Space Grotesk";--font-mono:"JetBrains Mono"}`}</style>
       </head>

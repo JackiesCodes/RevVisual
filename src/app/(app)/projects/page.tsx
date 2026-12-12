@@ -72,6 +72,7 @@ export default function ProjectsPage() {
             <Star className={cn(starredOnly && "fill-brand text-brand")} /> Starred
           </Button>
           <select
+            aria-label="Sort projects"
             value={sort}
             onChange={(e) => setSort(e.target.value as Sort)}
             className="h-8 rounded-lg border border-white/[0.08] bg-surface-sunken px-2 text-xs text-white"

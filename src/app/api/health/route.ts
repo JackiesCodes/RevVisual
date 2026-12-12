@@ -18,8 +18,10 @@ export async function GET() {
     providers: providerStatus(),
     database,
     engines: [
+      // All run in the visitor's browser; the AI models fall back to the classical engines.
+      { id: "ai", label: "On-device AI models (text, cut-outs, background fill, subjects)", enabled: true },
       { id: "local", label: "On-device CV", enabled: true },
-      { id: "ocr", label: "Tesseract OCR (WASM)", enabled: true },
+      { id: "ocr", label: "Tesseract OCR (WASM, fallback)", enabled: true },
     ],
   });
 }

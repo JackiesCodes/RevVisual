@@ -171,7 +171,7 @@ function UploadView() {
               <div className="mt-auto pt-6">
                 {error ? (
                   <div className="space-y-3">
-                    <div className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-800 dark:text-rose-200">
+                    <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-800 dark:text-rose-200">
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
                     </div>
                     <Button variant="secondary" className="w-full" onClick={() => reset()}>

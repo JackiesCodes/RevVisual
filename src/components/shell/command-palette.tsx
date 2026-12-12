@@ -106,7 +106,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
           <Kbd>esc</Kbd>
         </div>
 
-        <div className="scrollbar-thin max-h-[60vh] overflow-y-auto p-2">
+        <div className="scrollbar-thin max-h-[60vh] overflow-y-auto p-2" role="listbox" aria-label="Search results">
           {!q && (
             <div className="p-3">
               <div className="panel-title mb-3">{inProject ? "Try asking" : "Smart Search works inside a project"}</div>
@@ -137,6 +137,8 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 return (
                   <button
                     key={h.type + h.id}
+                    role="option"
+                    aria-selected={cursor === i}
                     onMouseEnter={() => setCursor(i)}
                     onClick={() => choose(h)}
                     className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition", cursor === i && "bg-white/[0.06]")}
@@ -162,6 +164,8 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 return (
                   <button
                     key={p.id}
+                    role="option"
+                    aria-selected={cursor === i}
                     onMouseEnter={() => setCursor(i)}
                     onClick={() => {
                       router.push(`/projects/${p.id}`);

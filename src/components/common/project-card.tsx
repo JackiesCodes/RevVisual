@@ -71,7 +71,7 @@ export function ProjectCard({
           )}
           {onDelete && (
             <DropdownMenu>
-              <DropdownMenuTrigger className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink/70 text-white/70 opacity-0 backdrop-blur transition hover:text-white group-hover:opacity-100 data-[state=open]:opacity-100">
+              <DropdownMenuTrigger aria-label="Project actions" className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink/70 text-white/70 opacity-0 backdrop-blur transition hover:text-white focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100">
                 <MoreHorizontal className="h-4 w-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">

@@ -51,9 +51,18 @@ export async function analyzeVideo(src: string, fileName: string, opt: VideoOpti
   const t0 = now();
   const timings = { decode: 0, cuts: 0, keyframes: 0, timing: 0, motion: 0, total: 0 };
   const video = await openVideo(src);
-  if (video.duration > MAX_VIDEO_SECONDS + 0.5) {
+  if (!video.videoWidth || !video.videoHeight) {
     closeVideo(video);
-    throw new Error(`This video is ${Math.round(video.duration)} seconds long. Videos up to ${MAX_VIDEO_SECONDS} seconds are supported for now; trim it and try again.`);
+    throw new Error("This file has no picture (it may be audio only). Add a video with moving graphics or titles.");
+  }
+  if (!Number.isFinite(video.duration) || video.duration <= 0) {
+    closeVideo(video);
+    throw new Error("Couldn't work out how long this video is. Try saving it again as MP4 (H.264) or WebM.");
+  }
+  if (video.duration > MAX_VIDEO_SECONDS + 0.5) {
+    const seconds = Math.round(video.duration); // read before closing: closing resets it
+    closeVideo(video);
+    throw new Error(`This video is ${seconds} seconds long. Videos up to ${MAX_VIDEO_SECONDS} seconds are supported for now; trim it and try again.`);
   }
 
   opt.onStep?.("frames", "active");

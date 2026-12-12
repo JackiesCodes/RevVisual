@@ -28,7 +28,23 @@ export function openVideo(src: string): Promise<HTMLVideoElement> {
     v.playsInline = true;
     v.preload = "auto";
     v.crossOrigin = "anonymous";
-    v.onloadeddata = () => resolve(v);
+    v.onloadeddata = async () => {
+      // Some WebM files don't store their length; seeking far past the end
+      // makes the browser work it out.
+      if (!Number.isFinite(v.duration)) {
+        await new Promise<void>((done) => {
+          const finish = () => {
+            v.ondurationchange = null;
+            done();
+          };
+          v.ondurationchange = () => Number.isFinite(v.duration) && finish();
+          setTimeout(finish, 5000);
+          v.currentTime = 1e7;
+        });
+        v.currentTime = 0;
+      }
+      resolve(v);
+    };
     v.onerror = () =>
       reject(
         new VideoUnsupportedError(

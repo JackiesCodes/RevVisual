@@ -256,10 +256,37 @@ export function cutout(
   const s = 1 / mr.scale;
   // Text lying over the object is rebuilt as live text, so its ink is cut out
   // here to avoid a doubled "ghost" in the reconstruction.
+  // Text wholly inside a shape (a button label) is painted over with the
+  // shape's own colour, so the shape stays solid under the live text; text
+  // only partly over an object is cut away as before.
+  const at = (gx: number, gy: number): RGB => {
+    const x = Math.min(W - 1, Math.max(0, Math.round(gx - box.x)));
+    const y = Math.min(H - 1, Math.max(0, Math.round(gy - box.y)));
+    const i = (y * W + x) * 4;
+    return [d[i], d[i + 1], d[i + 2]];
+  };
   const inks = texts
     .filter((t) => boxCoverage(t.box, box) > 0.5)
-    .map((t) => ({ b: t.box, c: hexToRgb(t.color) }));
+    .map((t) => {
+      const b = t.box;
+      // Sample the surroundings past the letters' anti-aliased halo.
+      const pad = Math.max(4, b.height * 0.25) + 2;
+      const ring: RGB[] = [];
+      for (let k = 0; k <= 20; k++) {
+        const fx = b.x + (b.width * k) / 20;
+        const fy = b.y + (b.height * k) / 20;
+        ring.push(at(fx, b.y - pad), at(fx, b.y + b.height + pad), at(b.x - pad, fy), at(b.x + b.width + pad, fy));
+      }
+      const med = (k: number) => ring.map((c) => c[k]).sort((p, q) => p - q)[ring.length >> 1];
+      const fill: RGB = [med(0), med(1), med(2)];
+      const inside =
+        b.x - pad >= box.x && b.y - pad >= box.y && b.x + b.width + pad <= box.x + box.width && b.y + b.height + pad <= box.y + box.height;
+      const c = hexToRgb(t.color);
+      const flat = ring.filter((r) => colorDistance(r, fill) < 40).length / ring.length > 0.7;
+      return { b, c, fill, paint: inside && flat && colorDistance(fill, c) > 60 };
+    });
   const ink = new Uint8Array(W * H);
+  const paint = new Int16Array(W * H).fill(-1); // index into inks: paint with its fill colour
   const IW = img.naturalWidth;
   const IH = img.naturalHeight;
   let useMatte = false;
@@ -308,11 +335,17 @@ export function cutout(
       const gx = box.x + x;
       const gy = box.y + y;
       let inText = false;
-      for (const t of inks) {
+      for (const [k, t] of inks.entries()) {
         const m = Math.max(4, t.b.height * 0.25); // halo extends a little past the OCR box
         if (gx >= t.b.x - m && gx <= t.b.x + t.b.width + m && gy >= t.b.y - m && gy <= t.b.y + t.b.height + m) {
           inText = true;
-          if (colorDistance(c, t.c) < 170 && gx >= t.b.x && gx <= t.b.x + t.b.width && gy >= t.b.y && gy <= t.b.y + t.b.height) ink[y * W + x] = 1;
+          const inBox = gx >= t.b.x && gx <= t.b.x + t.b.width && gy >= t.b.y && gy <= t.b.y + t.b.height;
+          // Letters. On a solid shape: closer to the text colour than to the
+          // shape's. Elsewhere the surroundings vary, so the colour alone decides.
+          if (inBox && colorDistance(c, t.c) < 170 && (!t.paint || colorDistance(c, t.c) < colorDistance(c, t.fill))) {
+            ink[y * W + x] = 1;
+            if (t.paint) paint[y * W + x] = k;
+          }
         }
       }
       let a = smoothstep(45, 120, dist);
@@ -331,14 +364,25 @@ export function cutout(
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       let hit = false;
+      let fillWith = -1;
       for (let dy = -grow; dy <= grow && !hit; dy++)
         for (let dx = -grow; dx <= grow && !hit; dx++) {
           const yy = y + dy;
           const xx = x + dx;
-          if (yy >= 0 && yy < H && xx >= 0 && xx < W && ink[yy * W + xx]) hit = true;
+          if (yy >= 0 && yy < H && xx >= 0 && xx < W && ink[yy * W + xx]) {
+            hit = true;
+            fillWith = paint[yy * W + xx];
+          }
         }
       const i = (y * W + x) * 4;
-      if (hit) d[i + 3] = 0;
+      if (hit && fillWith >= 0) {
+        // Solid shape under a live label: fill the letters with the shape's colour, opaque.
+        const f = inks[fillWith].fill;
+        d[i] = f[0];
+        d[i + 1] = f[1];
+        d[i + 2] = f[2];
+        d[i + 3] = 255;
+      } else if (hit) d[i + 3] = 0;
       if (d[i + 3] > 127) kept++;
     }
   ctx.putImageData(id, 0, 0);
